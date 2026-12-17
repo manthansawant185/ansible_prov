@@ -15,14 +15,14 @@ resource "aws_instance" "aws_ansible_controller" {
               sudo useradd -m ansible
               mkdir -p /home/ansible/.ssh
               sudo echo "ansible:111" | sudo chpasswd
+              sudo chown -R ansible:ansible /home/ansible/.ssh
+              sudo chmod 600 /home/ansible/.ssh/id_ed25519
+              sudo chmod  700 /home/ansible/.ssh
               sed -i 's/^PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
               echo "ansible ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/ansible
               sudo systemctl restart sshd
               sudo usermod -aG wheel ansible
               sudo -u ansible ssh-keygen -t ed25519 -N "" -f /home/ansible/.ssh/id_ed25519
-              sudo chown -R ansible:ansible /home/ansible/.ssh
-              sudo chmod 600 /home/ansible/.ssh/id_ed25519
-              sudo chmod  700 /home/ansible/.ssh
               for i in {1..30}; do
               sudo -u ansible sshpass -p "111" ssh-copy-id \
               -i /home/ansible/.ssh/id_ed25519.pub \
@@ -44,7 +44,6 @@ resource "aws_instance" "aws_ansible_controller" {
               ansible@${aws_instance.aws_ansible_client1.private_ip} && break
               sleep 10
               done
-              mkdir -p /home/ansible
               echo "[client]" > /home/ansible/hosts
               echo "${aws_instance.aws_ansible_client1.private_ip} ansible_user=ansible" >> /home/ansible/hosts
               echo "${aws_instance.aws_ansible_client2.private_ip} ansible_user=ansible" >> /home/ansible/hosts
